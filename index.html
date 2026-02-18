@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✿ lovelysnap ✿ photobooth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=DM+Serif+Display:ital@0;1&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Particle canvas -->
+<canvas id="particleCanvas"></canvas>
+
+<!-- Floaties -->
+<div class="floatie">🌸</div>
+<div class="floatie">✨</div>
+<div class="floatie">🫶</div>
+<div class="floatie">💫</div>
+<div class="floatie">🌷</div>
+<div class="floatie">⭐</div>
+<div class="floatie">🍓</div>
+<div class="floatie">🎀</div>
+
+<canvas id="captureCanvas"></canvas>
+<div id="printOnlyZone"></div>
+<div id="toast"></div>
+
+<!-- ═══════════════════ PRINT MODAL ═══════════════════ -->
+<div id="printModal">
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="print-modal-box">
+    <div class="modal-eyebrow">📸 &nbsp; print studio &nbsp; 📸</div>
+    <div class="modal-header">
+      <div class="modal-title">your polaroids ♡</div>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="layout-selector">
+      <button class="layout-btn active" data-layout="strip"><span class="layout-icon">🎞️</span>classic strip</button>
+      <button class="layout-btn" data-layout="grid"><span class="layout-icon">🪟</span>4 polaroids</button>
+      <button class="layout-btn" data-layout="wide"><span class="layout-icon">🖼️</span>wide strip</button>
+    </div>
+    <div class="options-row">
+      <div class="caption-group">
+        <label>✦ caption</label>
+        <input class="caption-input" id="captionInput" type="text" placeholder="a memory worth keeping ♡" maxlength="40">
+      </div>
+      <div class="theme-group">
+        <label>✦ frame</label>
+        <div class="theme-swatch active" data-color="#ffffff" style="background:#ffffff;box-shadow:inset 0 0 0 1px #ddd"></div>
+        <div class="theme-swatch" data-color="#faf0f3" style="background:#faf0f3"></div>
+        <div class="theme-swatch" data-color="#f0f5f0" style="background:#f0f5f0"></div>
+        <div class="theme-swatch" data-color="#f5f0fa" style="background:#f5f0fa"></div>
+        <div class="theme-swatch" data-color="#fdf6e3" style="background:#fdf6e3"></div>
+        <div class="theme-swatch" data-color="#1a0d12" style="background:#1a0d12"></div>
+      </div>
+    </div>
+    <div class="polaroid-stage" id="polaroidStage"></div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-print" id="modalPrintBtn">🖨️ Send to printer</button>
+      <button class="modal-btn modal-btn-save" id="modalSaveBtn">💾 Save as PNG</button>
+      <button class="modal-btn modal-btn-cancel" id="modalCancelBtn">cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header>
+  <div class="logo-badge">🎀 lovelysnap</div>
+  <h1>Your <em>little</em> photobooth</h1>
+  <p class="tagline">snap some memories ♡ keep them forever</p>
+</header>
+
+<!-- ═══════════════════ MAIN ═══════════════════ -->
+<main>
+<div class="app-grid">
+
+  <!-- LEFT PANEL -->
+  <div class="side-left">
+
+    <!-- Animated film strip -->
+    <div class="film-strip-anim">
+      <div class="film-frames" id="filmFrames">
+        <!-- frames injected by JS -->
+      </div>
+    </div>
+
+    <!-- Pose guide -->
+    <div class="pose-guide">
+      <div class="pose-guide-title">✦ strike a pose ✦</div>
+      <div class="pose-figures">
+        <div class="pose-fig" title="Classic smile"><span class="fig-emoji">😊</span><span class="fig-label">classic</span></div>
+        <div class="pose-fig" title="Silly face"><span class="fig-emoji">🤪</span><span class="fig-label">silly</span></div>
+        <div class="pose-fig" title="Peace sign"><span class="fig-emoji">✌️</span><span class="fig-label">peace</span></div>
+        <div class="pose-fig" title="Blow a kiss"><span class="fig-emoji">😘</span><span class="fig-label">kiss</span></div>
+      </div>
+    </div>
+
+    <!-- Tip card -->
+    <div class="tip-card">
+      <span class="tip-emoji" id="tipEmoji">💡</span>
+      <div class="tip-card-title" id="tipTitle">Pro tip</div>
+      <p id="tipText">Natural light from a window makes your skin glow. Face the light, not your back to it!</p>
+    </div>
+
+    <!-- Vibes card -->
+    <div class="vibes-card">
+      <div class="vibes-card-title">now playing</div>
+      <div class="vibes-bar">
+        <div class="vibes-disc">♪</div>
+        <div>
+          <div class="vibes-text" id="songTitle">café terrace</div>
+          <div class="vibes-sub" id="songArtist">lovelysnap radio ✿</div>
+        </div>
+      </div>
+      <div class="eq-bars">
+        <div class="eq-bar" style="--dur:.5s;--h:16px"></div>
+        <div class="eq-bar" style="--dur:.7s;--h:10px"></div>
+        <div class="eq-bar" style="--dur:.4s;--h:18px"></div>
+        <div class="eq-bar" style="--dur:.9s;--h:8px"></div>
+        <div class="eq-bar" style="--dur:.6s;--h:14px"></div>
+        <div class="eq-bar" style="--dur:.3s;--h:20px"></div>
+        <div class="eq-bar" style="--dur:.8s;--h:12px"></div>
+        <div class="eq-bar" style="--dur:.5s;--h:16px"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CAMERA CARD (middle) -->
+  <div class="camera-card">
+
+    <div class="viewfinder-wrap" id="viewfinderWrap">
+      <video id="videoFeed" autoplay playsinline muted class="filter-none"></video>
+
+      <!-- Corner brackets -->
+      <div class="vf-corner tl"><svg width="22" height="22"><path d="M2 22 L2 2 L22 2" stroke="#f2c4ce" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></div>
+      <div class="vf-corner tr"><svg width="22" height="22"><path d="M2 22 L2 2 L22 2" stroke="#f2c4ce" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></div>
+      <div class="vf-corner bl"><svg width="22" height="22"><path d="M2 22 L2 2 L22 2" stroke="#f2c4ce" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></div>
+      <div class="vf-corner br"><svg width="22" height="22"><path d="M2 22 L2 2 L22 2" stroke="#f2c4ce" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></div>
+
+      <!-- Scan line -->
+      <div class="scan-line" id="scanLine"></div>
+
+      <!-- VHS bar -->
+      <div class="vhs-bar">
+        <div class="vhs-rec"><div class="vhs-dot"></div>REC</div>
+        <div class="vhs-time" id="vhsTime">00:00</div>
+      </div>
+
+      <!-- Sticker layer -->
+      <div class="sticker-overlay" id="stickerLayer"></div>
+
+      <!-- Burst canvas -->
+      <canvas id="burstCanvas"></canvas>
+
+      <!-- Permission screen -->
+      <div id="permissionScreen">
+        <div class="perm-icon-anim">📸</div>
+        <h3 style="font-family:var(--fs);font-size:1.4rem">Ready to snap?</h3>
+        <p style="font-size:.88rem;opacity:.7;max-width:220px">We need your camera to start the magic!</p>
+        <button class="btn-allow" id="allowCamBtn">Allow Camera ✿</button>
+        <p style="font-size:.72rem;opacity:.4;margin-top:.3rem">No photos stored anywhere ♡</p>
+      </div>
+
+      <!-- Countdown -->
+      <div id="countdownOverlay">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:.5rem">
+          <div class="countdown-ring" id="cRing">
+            <svg class="ring-svg" viewBox="0 0 120 120">
+              <circle class="ring-bg" cx="60" cy="60" r="54"/>
+              <circle class="ring-prog" id="ringProg" cx="60" cy="60" r="54"/>
+            </svg>
+            <div class="countdown-num" id="cNum"></div>
+          </div>
+          <div class="countdown-label" id="cLabel">smile! ♡</div>
+        </div>
+      </div>
+
+      <!-- Flash -->
+      <div id="flashOverlay"></div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <div class="row-spaced">
+        <span class="ctrl-label">✦ filter</span>
+        <div class="filter-group">
+          <button class="filter-pill active" data-filter="none">natural</button>
+          <button class="filter-pill" data-filter="pink">pink</button>
+          <button class="filter-pill" data-filter="warm">warm</button>
+          <button class="filter-pill" data-filter="bw">b&w</button>
+          <button class="filter-pill" data-filter="dreamy">dreamy</button>
+        </div>
+      </div>
+      <div class="row-spaced">
+        <span class="ctrl-label">✦ stickers</span>
+        <div class="sticker-group">
+          <button class="sticker-toggle" data-sticker="hearts"  title="Hearts">🩷</button>
+          <button class="sticker-toggle" data-sticker="stars"   title="Stars">⭐</button>
+          <button class="sticker-toggle" data-sticker="sparkle" title="Sparkles">✨</button>
+          <button class="sticker-toggle" data-sticker="flowers" title="Flowers">🌸</button>
+          <button class="sticker-toggle" data-sticker="butter"  title="Butterflies">🦋</button>
+        </div>
+      </div>
+      <div class="shutter-wrap">
+        <div class="progress-dots" id="progressDots"></div>
+        <button id="shutterBtn" title="Take photo (or press Space)" disabled>📷</button>
+        <span class="shot-counter" id="shotCounter">0 / 4</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRIP SIDEBAR (right) -->
+  <div class="strip-sidebar">
+    <div class="strip-card">
+      <div class="strip-title">✿ your strip</div>
+      <div id="photoStrip"></div>
+      <p class="strip-footer-label" id="stripDate"></p>
+      <div class="action-buttons">
+        <button class="btn-action btn-print" id="printBtn" disabled>🖨️ Print it!</button>
+        <button class="btn-action btn-download" id="downloadBtn" disabled>💾 Save PNG</button>
+        <button class="btn-reset" id="resetBtn">↺ start over</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app-grid -->
+
+<!-- Ticker bar -->
+<div class="ticker-wrap">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
