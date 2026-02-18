@@ -570,27 +570,108 @@ downloadBtn.addEventListener('click', buildAndDownload);
 
 async function buildAndDownload() {
   if (!photos.length) return;
-  showToast('Building your strip… 💾');
-  const cap=userCaption||'a memory worth keeping ♡';
-  const W=320,PH=Math.round(W*3/4),GAP=10,PAD=16,FT=52;
-  const H=PAD+(PH+GAP)*MAX_SHOTS-GAP+PAD+FT;
-  const sc=document.createElement('canvas'); sc.width=W; sc.height=H;
-  const cx=sc.getContext('2d');
-  cx.fillStyle=frameColor||'#faf0f3'; cx.fillRect(0,0,W,H);
-  cx.strokeStyle='#f2c4ce'; cx.lineWidth=3; cx.strokeRect(1,1,W-2,H-2);
-  for (let i=0;i<photos.length;i++) {
-    await new Promise(r => {
-      const img=new Image(); img.onload=()=>{
-        const y=PAD+i*(PH+GAP); cx.save(); roundRect(cx,PAD,y,W-PAD*2,PH,8); cx.clip(); cx.drawImage(img,PAD,y,W-PAD*2,PH); cx.restore(); r();
-      }; img.src=photos[i];
+  showToast('Building your ' + currentLayout + '… 💾');
+
+  const cap     = userCaption || 'a memory worth keeping ♡';
+  const dt      = stripDate.textContent;
+  const isDark  = frameColor === '#1a0d12';
+  const textCol = isDark ? '#f2c4ce' : '#c96b80';
+  const subCol  = isDark ? '#888'    : '#bbb';
+  const bg      = frameColor || '#ffffff';
+
+  // Helper: load an image from a dataURL → HTMLImageElement
+  function loadImg(src) {
+    return new Promise(res => {
+      const i = new Image(); i.onload = () => res(i); i.src = src;
     });
   }
-  const isDark=frameColor==='#1a0d12';
-  cx.fillStyle=isDark?'#f2c4ce':'#c96b80'; cx.font='italic 14px Georgia,serif'; cx.textAlign='center';
-  cx.fillText(`✿ ${cap}`, W/2, H-FT/2);
-  cx.fillStyle=isDark?'#888':'#bbb'; cx.font='12px Georgia,serif';
-  cx.fillText(stripDate.textContent, W/2, H-FT/2+18);
-  const a=document.createElement('a'); a.download=`lovelysnap-${Date.now()}.png`; a.href=sc.toDataURL('image/png'); a.click();
+
+  let sc, cx;
+
+  /* ── CLASSIC VERTICAL STRIP ── */
+  if (currentLayout === 'strip') {
+    const PW=300, PH=Math.round(PW*3/4), GAP=8, PAD=14, FT=56;
+    const W=PW+PAD*2;
+    const H=PAD+(PH+GAP)*photos.length-GAP+PAD+FT;
+    sc=document.createElement('canvas'); sc.width=W; sc.height=H;
+    cx=sc.getContext('2d');
+    cx.fillStyle=bg; cx.fillRect(0,0,W,H);
+    cx.strokeStyle='#f2c4ce'; cx.lineWidth=2; cx.strokeRect(1,1,W-2,H-2);
+    for (let i=0;i<photos.length;i++) {
+      const img=await loadImg(photos[i]);
+      const y=PAD+i*(PH+GAP);
+      cx.save(); roundRect(cx,PAD,y,PW,PH,6); cx.clip(); cx.drawImage(img,PAD,y,PW,PH); cx.restore();
+    }
+    cx.fillStyle=textCol; cx.font='italic 13px Georgia,serif'; cx.textAlign='center';
+    cx.fillText('✿ '+cap, W/2, H-FT/2+2);
+    cx.fillStyle=subCol; cx.font='11px Georgia,serif';
+    cx.fillText(dt, W/2, H-FT/2+18);
+
+  /* ── 4-POLAROID GRID ── */
+  } else if (currentLayout === 'grid') {
+    const COLS=2, POL_IW=200, POL_IH=150; // image area inside each polaroid
+    const POL_PAD=12, POL_FOOT=44;         // frame padding + bottom label space
+    const POL_W=POL_IW+POL_PAD*2;
+    const POL_H=POL_IH+POL_PAD+POL_FOOT;
+    const GAP=20, OUTER=24;
+    const ROWS=Math.ceil(photos.length/COLS);
+    const W=COLS*POL_W+(COLS-1)*GAP+OUTER*2;
+    const H=ROWS*POL_H+(ROWS-1)*GAP+OUTER*2+36; // +36 for bottom caption
+    sc=document.createElement('canvas'); sc.width=W; sc.height=H;
+    cx=sc.getContext('2d');
+    // Linen background
+    cx.fillStyle='#e8d8c8'; cx.fillRect(0,0,W,H);
+
+    const rots=[-2.5,1.8,2.2,-1.6];
+    for (let i=0;i<photos.length;i++) {
+      const col=i%COLS, row=Math.floor(i/COLS);
+      const px=OUTER+col*(POL_W+GAP);
+      const py=OUTER+row*(POL_H+GAP);
+      const cx2=px+POL_W/2, cy2=py+POL_H/2;
+      const rot=(rots[i]||0)*Math.PI/180;
+      cx.save();
+      cx.translate(cx2,cy2); cx.rotate(rot); cx.translate(-cx2,-cy2);
+      // Polaroid shadow
+      cx.shadowColor='rgba(0,0,0,0.18)'; cx.shadowBlur=14; cx.shadowOffsetX=3; cx.shadowOffsetY=5;
+      cx.fillStyle=bg; roundRect(cx,px,py,POL_W,POL_H,3); cx.fill();
+      cx.shadowColor='transparent';
+      // Photo
+      const img=await loadImg(photos[i]);
+      cx.save(); roundRect(cx,px+POL_PAD,py+POL_PAD,POL_IW,POL_IH,2); cx.clip();
+      cx.drawImage(img,px+POL_PAD,py+POL_PAD,POL_IW,POL_IH); cx.restore();
+      // Caption inside polaroid
+      cx.fillStyle=textCol; cx.font='italic 13px "Caveat",cursive'; cx.textAlign='center';
+      cx.fillText(cap, cx2, py+POL_H-14);
+      cx.restore();
+    }
+    // Bottom date line
+    cx.fillStyle=subCol; cx.font='12px Georgia,serif'; cx.textAlign='center';
+    cx.fillText(dt, W/2, H-10);
+
+  /* ── WIDE HORIZONTAL STRIP ── */
+  } else if (currentLayout === 'wide') {
+    const PH2=160, PW2=Math.round(PH2*4/3), GAP=8, PAD=14, FT=52;
+    const W=PAD+photos.length*(PW2+GAP)-GAP+PAD;
+    const H=PAD+PH2+PAD+FT;
+    sc=document.createElement('canvas'); sc.width=W; sc.height=H;
+    cx=sc.getContext('2d');
+    cx.fillStyle=bg; cx.fillRect(0,0,W,H);
+    cx.strokeStyle='#f2c4ce'; cx.lineWidth=2; cx.strokeRect(1,1,W-2,H-2);
+    for (let i=0;i<photos.length;i++) {
+      const img=await loadImg(photos[i]);
+      const x=PAD+i*(PW2+GAP);
+      cx.save(); roundRect(cx,x,PAD,PW2,PH2,5); cx.clip(); cx.drawImage(img,x,PAD,PW2,PH2); cx.restore();
+    }
+    cx.fillStyle=textCol; cx.font='italic 13px Georgia,serif'; cx.textAlign='center';
+    cx.fillText('✿ '+cap, W/2, H-FT/2+2);
+    cx.fillStyle=subCol; cx.font='11px Georgia,serif';
+    cx.fillText(dt, W/2, H-FT/2+18);
+  }
+
+  const a=document.createElement('a');
+  a.download=`lovelysnap-${currentLayout}-${Date.now()}.png`;
+  a.href=sc.toDataURL('image/png');
+  a.click();
   showToast('Saved! 💕');
 }
 
